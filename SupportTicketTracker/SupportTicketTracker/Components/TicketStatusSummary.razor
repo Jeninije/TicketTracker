@@ -1,0 +1,144 @@
+﻿@using Microsoft.JSInterop
+@using SupportTicketTracker.Services
+@inject ITicketService TicketService
+@inject IJSRuntime JS
+
+@implements IAsyncDisposable
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Ticket Status Summary</h5>
+
+        </div>
+
+        @if (isLoading)
+        {
+            <div class="text-center py-3">
+                <div class="spinner-border text-primary"></div>
+                <p class="text-muted mt-2">Loading ticket summary...</p>
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger">
+                @errorMessage
+            </div>
+        }
+        else
+        {
+            <div class="row g-3 text-center">
+
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-3">
+                        <h3>@totalCount</h3>
+                        <span class="text-muted">Total Tickets</span>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-3">
+                        <h3 class="text-primary">@openCount</h3>
+                        <span class="text-muted">Open</span>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-3">
+                        <h3 class="text-warning">@inProgressCount</h3>
+                        <span class="text-muted">In Progress</span>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-3">
+                        <h3 class="text-success">@closedCount</h3>
+                        <span class="text-muted">Closed</span>
+                    </div>
+                </div>
+
+            </div>
+        }
+
+    </div>
+</div>
+
+@code {
+    private int totalCount;
+    private int openCount;
+    private int inProgressCount;
+    private int closedCount;
+
+    private bool isLoading = true;
+    private string errorMessage = string.Empty;
+
+    private DotNetObjectReference<TicketStatusSummary>? dotNetReference;
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        await RefreshTickets();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            dotNetReference = DotNetObjectReference.Create(this);
+
+            await JS.InvokeVoidAsync(
+                "ticketSummary.register",
+                dotNetReference);
+        }
+    }
+
+    [JSInvokable]
+    public async Task RefreshFromJavaScript()
+    {
+        await InvokeAsync(async () =>
+        {
+            await RefreshTickets();
+            StateHasChanged();
+        });
+    }
+
+    private async Task RefreshTickets()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            var tickets = await TicketService.GetAllTicketsAsync();
+
+            Console.WriteLine("Blazor summary refreshed:");
+            foreach (var ticket in tickets)
+            {
+                Console.WriteLine(
+                    $"Ticket ID: {ticket.Id}, Status: {ticket.Status}");
+            }
+
+            totalCount = tickets.Count();
+            openCount = tickets.Count(t => t.Status.ToString() == "Open");
+            inProgressCount = tickets.Count(t =>
+                t.Status.ToString().Replace(" ", "") == "InProgress");
+            closedCount = tickets.Count(t => t.Status.ToString() == "Closed");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Summary error: {ex}");
+            errorMessage = "Unable to load ticket summary.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+    public ValueTask DisposeAsync()
+    {
+        dotNetReference?.Dispose();
+
+        return ValueTask.CompletedTask;
+    }
+}

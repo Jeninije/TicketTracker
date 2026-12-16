@@ -1,0 +1,36 @@
+﻿@model SupportTicketTracker.DTO.TicketDetailsViewDto
+
+@{
+    ViewData["Title"] = "Ticket Details";
+}
+
+<div class="container mt-4">
+    <h2>Ticket Details</h2>
+
+    <div class="card mt-3">
+        <div class="card-body">
+            <h4>@Model.Title</h4>
+
+            <p><strong>Ticket ID:</strong> @Model.Id</p>
+
+            <p><strong>Description:</strong> @Model.Description</p>
+
+            <p><strong>Customer Email:</strong> @Model.CustomerEmail</p>
+
+            <p><strong>Priority:</strong> @Model.Priority</p>
+
+            <p><strong>Status:</strong> @Model.Status</p>
+
+            <p>
+                <strong>Created Date:</strong>
+                @Model.CreatedDate.ToString("dd-MM-yyyy HH:mm")
+            </p>
+
+            <a asp-controller="Tickets"
+               asp-action="Index"
+               class="btn btn-secondary">
+                Back to Tickets
+            </a>
+        </div>
+    </div>
+</div>
